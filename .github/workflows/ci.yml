@@ -1,0 +1,49 @@
+name: Go Backend CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    name: Vet & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          path: GoProjectStructure
+
+      - name: Checkout local Go library
+        uses: actions/checkout@v4
+        with:
+          repository: amarnathdbg101-coder/gox
+          path: Library
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: 'GoProjectStructure/go.mod'
+          cache-dependency-path: 'GoProjectStructure/go.sum'
+          check-latest: true
+          cache: true
+
+      - name: Verify Dependencies
+        working-directory: GoProjectStructure
+        run: |
+          go mod download
+          go mod verify
+
+      - name: Run Go Vet (Linting)
+        working-directory: GoProjectStructure
+        run: go vet ./...
+
+      - name: Build Production Binaries
+        working-directory: GoProjectStructure
+        run: |
+          mkdir -p bin
+          go build -ldflags="-s -w" -v -o bin/api .
+          go build -ldflags="-s -w" -v -o bin/migrate ./cmd/migrate
